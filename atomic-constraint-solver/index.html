@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Solve protons, neutrons, electrons, mass number and charge from any subset of known values, with algorithmic electron configurations and bilingual (EN/TR) chemical insights.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b1220">
+  <title>Atomic &amp; Ion Constraint Solver</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%2338bdf8' stroke-width='4'%3E%3Cellipse cx='32' cy='32' rx='28' ry='11'/%3E%3Cellipse cx='32' cy='32' rx='28' ry='11' transform='rotate(60 32 32)'/%3E%3Cellipse cx='32' cy='32' rx='28' ry='11' transform='rotate(120 32 32)'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f59e0b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    /* Apply the saved theme before first paint to avoid a flash. */
+    try {
+      var savedTheme = localStorage.getItem('aics.theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+    } catch (e) { /* storage unavailable */ }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="3.5">
+          <ellipse cx="32" cy="32" rx="28" ry="11"/>
+          <ellipse cx="32" cy="32" rx="28" ry="11" transform="rotate(60 32 32)"/>
+          <ellipse cx="32" cy="32" rx="28" ry="11" transform="rotate(120 32 32)"/>
+        </g>
+        <circle cx="32" cy="32" r="6" class="brand-core"/>
+      </svg>
+      <div class="brand-text">
+        <h1 data-i18n="app.title">Atomic &amp; Ion Constraint Solver</h1>
+        <p class="tagline" data-i18n="app.tagline">Enter any known values — the solver deduces the rest.</p>
+      </div>
+    </div>
+    <nav class="top-controls" aria-label="Display controls">
+      <div class="lang-switch" role="group" data-i18n-aria="lang.switch" aria-label="Switch language">
+        <button type="button" class="seg" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="seg" data-lang="tr" aria-pressed="false">TR</button>
+      </div>
+      <button type="button" id="theme-toggle" class="ctrl" data-i18n-title="theme.switch">
+        <span class="ctrl-icon" aria-hidden="true">☀</span><span class="ctrl-label" data-i18n="theme.toLight">Daylight Board</span>
+      </button>
+      <button type="button" id="fs-toggle" class="ctrl">
+        <span class="ctrl-icon" aria-hidden="true">⛶</span><span class="ctrl-label" data-i18n="fs.enter">Fullscreen</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <!-- ===================== INPUT PANEL ===================== -->
+    <section class="panel input-panel" aria-labelledby="inputs-title">
+      <div class="panel-head">
+        <h2 id="inputs-title" data-i18n="panel.inputs">Known Values</h2>
+        <button type="button" id="legend-toggle" class="chip-btn" aria-expanded="false" aria-controls="legend">
+          <span aria-hidden="true">ⓘ</span> <span data-i18n="btn.legend">Legend</span>
+        </button>
+      </div>
+
+      <div id="legend" class="legend" hidden>
+        <p class="legend-title" data-i18n="legend.title">How to read the results</p>
+        <ul>
+          <li><span class="badge badge-given" data-i18n="badge.given">given</span> <span data-i18n="legend.given">value you entered</span></li>
+          <li><span class="badge badge-element" data-i18n="badge.element">element</span> <span data-i18n="legend.element">filled in from the element name/symbol</span></li>
+          <li><span class="badge badge-derived" data-i18n="badge.derived">derived</span> <span data-i18n="legend.derived">deduced by the solver</span></li>
+          <li><span class="badge badge-unknown" data-i18n="badge.unknown">unknown</span> <span data-i18n="legend.unknown">not yet determined</span></li>
+        </ul>
+        <p class="mono legend-eq" data-i18n="legend.eq">Constraints: A = Z + N and q = Z − e⁻</p>
+      </div>
+
+      <p class="hint" data-i18n="inputs.hint">Leave unknown fields blank.</p>
+
+      <form id="solver-form" novalidate autocomplete="off">
+        <div class="field element-field">
+          <label for="in-element" data-i18n="field.element">Element (symbol or name)</label>
+          <input id="in-element" name="element" type="text" list="element-list" spellcheck="false"
+                 autocapitalize="off" data-i18n-ph="field.element.ph" placeholder="e.g. Fe, Iron, Demir">
+          <datalist id="element-list"></datalist>
+        </div>
+
+        <div class="stepper-list">
+          <div class="stepper-row" data-var="Z">
+            <label for="in-Z"><span class="var-sym mono">Z</span><span class="var-name" data-i18n="field.Z">Protons · Atomic number</span></label>
+            <div class="stepper">
+              <button type="button" class="step" data-step="-1" aria-label="Decrease">−</button>
+              <input id="in-Z" name="Z" class="mono" type="text" inputmode="numeric" data-i18n-ph="field.ph" placeholder="?">
+              <button type="button" class="step" data-step="1" aria-label="Increase">+</button>
+            </div>
+          </div>
+          <div class="stepper-row" data-var="N">
+            <label for="in-N"><span class="var-sym mono">N</span><span class="var-name" data-i18n="field.N">Neutrons</span></label>
+            <div class="stepper">
+              <button type="button" class="step" data-step="-1" aria-label="Decrease">−</button>
+              <input id="in-N" name="N" class="mono" type="text" inputmode="numeric" data-i18n-ph="field.ph" placeholder="?">
+              <button type="button" class="step" data-step="1" aria-label="Increase">+</button>
+            </div>
+          </div>
+          <div class="stepper-row" data-var="E">
+            <label for="in-E"><span class="var-sym mono">e⁻</span><span class="var-name" data-i18n="field.E">Electrons</span></label>
+            <div class="stepper">
+              <button type="button" class="step" data-step="-1" aria-label="Decrease">−</button>
+              <input id="in-E" name="E" class="mono" type="text" inputmode="numeric" data-i18n-ph="field.ph" placeholder="?">
+              <button type="button" class="step" data-step="1" aria-label="Increase">+</button>
+            </div>
+          </div>
+          <div class="stepper-row" data-var="A">
+            <label for="in-A"><span class="var-sym mono">A</span><span class="var-name" data-i18n="field.A">Mass number</span></label>
+            <div class="stepper">
+              <button type="button" class="step" data-step="-1" aria-label="Decrease">−</button>
+              <input id="in-A" name="A" class="mono" type="text" inputmode="numeric" data-i18n-ph="field.ph" placeholder="?">
+              <button type="button" class="step" data-step="1" aria-label="Increase">+</button>
+            </div>
+          </div>
+          <div class="stepper-row" data-var="Q">
+            <label for="in-Q"><span class="var-sym mono">q</span><span class="var-name" data-i18n="field.Q">Net charge</span></label>
+            <div class="stepper">
+              <button type="button" class="step" data-step="-1" aria-label="Decrease">−</button>
+              <input id="in-Q" name="Q" class="mono" type="text" inputmode="text" data-i18n-ph="field.Q.ph" placeholder="−3, +2, 2+">
+              <button type="button" class="step" data-step="1" aria-label="Increase">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" data-i18n="btn.analyze">Analyze</button>
+          <button type="button" id="clear-btn" class="btn btn-ghost" data-i18n="btn.clear">Clear</button>
+        </div>
+      </form>
+
+      <div class="presets">
+        <h3 data-i18n="presets.title">Classroom Presets</h3>
+        <div class="preset-grid">
+          <button type="button" class="preset" data-preset="nitride">
+            <span class="preset-formula mono">N³⁻</span><span data-i18n="preset.nitride">Nitride Anion</span>
+          </button>
+          <button type="button" class="preset" data-preset="iron3">
+            <span class="preset-formula mono">Fe³⁺</span><span data-i18n="preset.iron3">Iron(III) Cation</span>
+          </button>
+          <button type="button" class="preset" data-preset="c14">
+            <span class="preset-formula mono">¹⁴C</span><span data-i18n="preset.c14">Carbon-14 Isotope</span>
+          </button>
+          <button type="button" class="preset preset-warn" data-preset="contradiction">
+            <span class="preset-formula mono">⚠</span><span data-i18n="preset.contradiction">Contradiction Demo</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== RESULTS DASHBOARD ===================== -->
+    <section class="results" aria-live="polite">
+      <div id="status" class="status status-empty" role="status"></div>
+
+      <div class="results-grid">
+        <article class="card card-nuclide">
+          <h2 class="card-title" data-i18n="sec.nuclide">Nuclide Notation</h2>
+          <div id="nuclide" class="nuclide-wrap"></div>
+        </article>
+
+        <article class="card card-bohr">
+          <h2 class="card-title" data-i18n="sec.bohr">Bohr Shell Model</h2>
+          <div id="bohr" class="bohr-wrap"></div>
+        </article>
+
+        <article class="card card-values">
+          <h2 class="card-title" data-i18n="sec.values">Particle Balance</h2>
+          <div id="values" class="values"></div>
+        </article>
+
+        <article class="card card-config">
+          <h2 class="card-title" data-i18n="sec.config">Electron Configuration</h2>
+          <div id="config"></div>
+        </article>
+
+        <article class="card card-insights">
+          <h2 class="card-title" data-i18n="sec.insights">Chemical Insights</h2>
+          <div id="insights"></div>
+        </article>
+
+        <article class="card card-element">
+          <h2 class="card-title" data-i18n="sec.element">Element Data</h2>
+          <div id="element-info"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <noscript><p class="noscript">This application requires JavaScript.</p></noscript>
+</body>
+</html>
