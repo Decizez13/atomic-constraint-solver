@@ -1,4 +1,5 @@
 # Atomic & Ion Constraint Solver
+[https://decizez13.github.io/atomic-constraint-solver/](https://decizez13.github.io/atomic-constraint-solver/)
 
 A zero-dependency web utility that works out the full particle make-up of any monatomic species (protons, neutrons, electrons, mass number and net charge) from **any subset** of known values. It then builds the electron configuration from first principles and explains the chemistry behind it.
 
